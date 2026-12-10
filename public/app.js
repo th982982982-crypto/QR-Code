@@ -73,6 +73,11 @@ async function initServerInfo() {
   try {
     const res = await fetch('/api/info');
     const data = await res.json();
+    if (data.isServerless) {
+      els.shareScopeSelect.value = 'public-24h';
+      els.lanUrlField.classList.add('hidden');
+      els.publicHint.classList.remove('hidden');
+    }
     const lans = data.lanAddresses || [];
     if (lans.length > 0) {
       els.baseUrlInput.value = `http://${lans[0].address}:${data.port}`;

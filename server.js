@@ -8,10 +8,17 @@ const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3005;
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const UPLOAD_DIR = IS_VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.join(__dirname, 'uploads');
 
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Không thể tạo thư mục uploads:', err.message);
 }
 
 app.use(express.json({ limit: '2mb' }));
@@ -87,7 +94,8 @@ function escapeHtml(str) {
 app.get('/api/info', (_req, res) => {
   res.json({
     port: PORT,
-    lanAddresses: getLanAddresses()
+    isServerless: IS_VERCEL,
+    lanAddresses: IS_VERCEL ? [] : getLanAddresses()
   });
 });
 
@@ -227,10 +235,14 @@ app.post('/api/qr', async (req, res) => {
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  const lans = getLanAddresses();
-  console.log(`Image-to-QR App đang chạy tại: http://localhost:${PORT}`);
-  if (lans.length > 0) {
-    console.log(`Truy cập trên cùng Wi-Fi (LAN): http://${lans[0].address}:${PORT}`);
-  }
-});
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    const lans = getLanAddresses();
+    console.log(`Image-to-QR App đang chạy tại: http://localhost:${PORT}`);
+    if (lans.length > 0) {
+      console.log(`Truy cập trên cùng Wi-Fi (LAN): http://${lans[0].address}:${PORT}`);
+    }
+  });
+}
+
+module.exports = app;

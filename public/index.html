@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image to QR — Chuyển đổi ảnh thành mã QR</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="badge">Image → QR Studio</div>
+      <h1>Chuyển đổi Ảnh thành Mã QR</h1>
+      <p>Hỗ trợ chia sẻ ảnh gốc chất lượng cao qua Wi-Fi/Link hoặc nén nhúng trực tiếp vào mã QR dùng offline.</p>
+    </header>
+
+    <main class="grid">
+      <!-- Cột trái: Tải ảnh & Cấu hình -->
+      <section class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-mode="host" role="tab">1. Ảnh gốc (Link / Wi-Fi)</button>
+          <button class="tab" data-mode="embed" role="tab">2. Nhúng vào QR (Offline)</button>
+          <button class="tab" data-mode="url" role="tab">3. Từ URL ảnh</button>
+        </div>
+
+        <!-- Khu vực upload ảnh (dùng cho mode host & embed) -->
+        <div id="uploadSection">
+          <div id="dropZone" class="drop-zone" tabindex="0">
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            <div id="dropPrompt" class="drop-prompt">
+              <div class="upload-icon">🖼️</div>
+              <p><strong>Kéo thả ảnh</strong>, <span class="link-text">chọn từ máy</span> hoặc nhấn <strong>Ctrl + V</strong> để dán</p>
+              <small>Hỗ trợ PNG, JPG, WEBP, GIF (tối đa 15 MB)</small>
+            </div>
+            <div id="previewBox" class="preview-box hidden">
+              <img id="sourcePreview" alt="Xem trước ảnh" />
+              <div class="preview-meta">
+                <span id="fileNameLabel"></span>
+                <button type="button" id="changeFileBtn" class="btn-ghost">Đổi ảnh khác</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cài đặt riêng cho từng mode -->
+        <div id="hostSettings" class="mode-settings">
+          <label class="field">
+            <span>Phạm vi chia sẻ:</span>
+            <select id="shareScopeSelect">
+              <option value="public-24h">Công khai qua Internet (Ai cũng quét được - Tự xóa sau 24h)</option>
+              <option value="public-perm">Công khai qua Internet (Ai cũng quét được - Vĩnh viễn)</option>
+              <option value="lan" selected>Nội bộ Wi-Fi / LAN (Chỉ lưu trên máy bạn)</option>
+            </select>
+          </label>
+          <label id="lanUrlField" class="field">
+            <span>Địa chỉ máy chủ (Base URL để điện thoại quét):</span>
+            <div class="input-row">
+              <input type="text" id="baseUrlInput" placeholder="http://192.168.1.x:3005" />
+              <select id="lanSelect" class="hidden" title="Chọn IP mạng LAN"></select>
+            </div>
+            <small class="hint">Điện thoại và máy tính cần chung mạng Wi-Fi (hoặc nhập domain/ngrok nếu dùng qua Internet).</small>
+          </label>
+          <div id="publicHint" class="info-banner hidden">
+            Ảnh sẽ được tải lên máy chủ công khai (Catbox/Litterbox) để tạo link HTTPS. <strong>Bất kỳ ai ở đâu</strong> (dùng 4G/5G hay Wi-Fi khác) đều có thể quét mã QR và xem ảnh, kể cả khi bạn tắt máy tính.
+          </div>
+        </div>
+
+        <div id="embedSettings" class="mode-settings hidden">
+          <div class="info-banner">
+            Mã QR tiêu chuẩn chỉ chứa tối đa <strong>~2,953 bytes</strong>. App sẽ tự động nén ảnh thành kích thước siêu nhỏ để nhúng thẳng vào mã QR (quét được mà không cần mạng/server).
+          </div>
+          <div class="sliders">
+            <label class="field">
+              <span>Kích thước tối đa: <strong id="maxDimVal">64px</strong></span>
+              <input type="range" id="maxDimRange" min="24" max="160" step="4" value="64" />
+            </label>
+            <label class="field">
+              <span>Chất lượng nén: <strong id="qualityVal">45%</strong></span>
+              <input type="range" id="qualityRange" min="10" max="90" step="5" value="45" />
+            </label>
+          </div>
+          <div class="embed-status">
+            <div class="embed-preview-wrap">
+              <img id="compressedPreview" alt="Ảnh sau nén" />
+            </div>
+            <div class="meter-wrap">
+              <div class="meter-label">
+                <span>Dung lượng Data URI:</span>
+                <strong id="byteCountLabel">0 / 2,953 bytes</strong>
+              </div>
+              <div class="progress-bar">
+                <div id="byteProgress" class="progress-fill"></div>
+              </div>
+              <small id="embedHint" class="hint">Chọn ảnh để xem dung lượng sau nén.</small>
+            </div>
+          </div>
+        </div>
+
+        <div id="urlSettings" class="mode-settings hidden">
+          <label class="field">
+            <span>Dán đường dẫn (URL) của ảnh:</span>
+            <input type="url" id="imageUrlInput" placeholder="https://example.com/my-photo.jpg" />
+          </label>
+        </div>
+
+        <!-- Tùy chỉnh giao diện QR -->
+        <div class="divider"></div>
+        <h2 class="section-title">Tùy chỉnh mã QR</h2>
+        <div class="custom-grid">
+          <label class="field">
+            <span>Màu mã QR</span>
+            <input type="color" id="darkColor" value="#0f172a" />
+          </label>
+          <label class="field">
+            <span>Màu nền</span>
+            <input type="color" id="lightColor" value="#ffffff" />
+          </label>
+          <label class="field">
+            <span>Độ sửa lỗi (ECC)</span>
+            <select id="eccSelect">
+              <option value="L">L (7% - Gọn nhất)</option>
+              <option value="M" selected>M (15% - Cân bằng)</option>
+              <option value="Q">Q (25% - Tốt)</option>
+              <option value="H">H (30% - Cao nhất)</option>
+            </select>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="logoOverlayCheck" />
+            <span>Chèn ảnh vào giữa QR</span>
+          </label>
+        </div>
+
+        <button id="generateBtn" class="btn-primary" type="button">Tạo mã QR</button>
+        <div id="errorBox" class="error-box hidden"></div>
+      </section>
+
+      <!-- Cột phải: Kết quả mã QR -->
+      <section class="panel result-panel">
+        <h2 class="section-title">Kết quả mã QR</h2>
+        <div class="qr-stage">
+          <div id="qrPlaceholder" class="qr-placeholder">
+            <span>Mã QR sẽ hiển thị tại đây</span>
+          </div>
+          <canvas id="qrCanvas" class="hidden" width="512" height="512"></canvas>
+        </div>
+
+        <div id="resultActions" class="result-actions hidden">
+          <div class="encoded-box">
+            <span class="encoded-label">Nội dung mã hóa:</span>
+            <div class="encoded-row">
+              <input type="text" id="encodedTextPreview" readonly />
+              <button type="button" id="copyPayloadBtn" class="btn-secondary">Sao chép</button>
+            </div>
+          </div>
+          <div class="download-row">
+            <button type="button" id="downloadPngBtn" class="btn-primary">Tải PNG</button>
+            <button type="button" id="downloadSvgBtn" class="btn-secondary">Tải SVG</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -21,6 +21,7 @@
           <button class="tab active" data-mode="host" role="tab">1. Ảnh gốc (Link / Wi-Fi)</button>
           <button class="tab" data-mode="embed" role="tab">2. Nhúng vào QR (Offline)</button>
           <button class="tab" data-mode="url" role="tab">3. Từ URL ảnh</button>
+          <button class="tab" data-mode="link" role="tab">4. Gắn Link (URL)</button>
         </div>
 
         <!-- Khu vực upload ảnh (dùng cho mode host & embed) -->
@@ -100,6 +101,14 @@
           <label class="field">
             <span>Dán đường dẫn (URL) của ảnh:</span>
             <input type="url" id="imageUrlInput" placeholder="https://example.com/my-photo.jpg" />
+          </label>
+        </div>
+
+        <div id="linkSettings" class="mode-settings hidden">
+          <label class="field">
+            <span>Dán đường dẫn (Link / URL) bất kỳ:</span>
+            <input type="url" id="linkInput" placeholder="https://example.com hoặc link Google Drive, Facebook, YouTube..." />
+            <small class="hint">Nhập link website, tài liệu, mạng xã hội... Nếu thiếu <code>https://</code>, hệ thống sẽ tự động thêm giúp bạn.</small>
           </label>
         </div>
 

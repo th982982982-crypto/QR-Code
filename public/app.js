@@ -1,7 +1,7 @@
 const QR_MAX_BYTES = 2953;
 
 const state = {
-  mode: 'host', // 'host' | 'embed' | 'url'
+  mode: 'host', // 'host' | 'embed' | 'url' | 'link'
   file: null,
   sourceImage: null,
   uploadedViewPath: null,
@@ -27,6 +27,7 @@ const els = {
   publicHint: document.getElementById('publicHint'),
   embedSettings: document.getElementById('embedSettings'),
   urlSettings: document.getElementById('urlSettings'),
+  linkSettings: document.getElementById('linkSettings'),
 
   baseUrlInput: document.getElementById('baseUrlInput'),
   lanSelect: document.getElementById('lanSelect'),
@@ -41,6 +42,7 @@ const els = {
   embedHint: document.getElementById('embedHint'),
 
   imageUrlInput: document.getElementById('imageUrlInput'),
+  linkInput: document.getElementById('linkInput'),
 
   darkColor: document.getElementById('darkColor'),
   lightColor: document.getElementById('lightColor'),
@@ -106,10 +108,12 @@ function switchMode(mode) {
     tab.classList.toggle('active', tab.dataset.mode === mode);
   });
 
-  els.uploadSection.classList.toggle('hidden', mode === 'url');
+  const isTextMode = mode === 'url' || mode === 'link';
+  els.uploadSection.classList.toggle('hidden', isTextMode);
   els.hostSettings.classList.toggle('hidden', mode !== 'host');
   els.embedSettings.classList.toggle('hidden', mode !== 'embed');
   els.urlSettings.classList.toggle('hidden', mode !== 'url');
+  els.linkSettings.classList.toggle('hidden', mode !== 'link');
 
   if (mode === 'embed' && state.sourceImage) {
     updateCompressedPreview();
@@ -194,6 +198,16 @@ async function resolvePayload() {
     const url = els.imageUrlInput.value.trim();
     if (!url) throw new Error('Vui lòng nhập URL của ảnh.');
     return url;
+  }
+
+  if (state.mode === 'link') {
+    let link = els.linkInput.value.trim();
+    if (!link) throw new Error('Vui lòng nhập đường dẫn (link) cần tạo mã QR.');
+    if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(link) && /^[^\s]+\.[^\s]+$/.test(link)) {
+      link = `https://${link}`;
+      els.linkInput.value = link;
+    }
+    return link;
   }
 
   if (!state.file) {
@@ -290,7 +304,7 @@ async function generateQR() {
 
   try {
     const payload = await resolvePayload();
-    const withOverlay = els.logoOverlayCheck.checked && state.mode !== 'url' && !!state.sourceImage;
+    const withOverlay = els.logoOverlayCheck.checked && state.mode !== 'url' && state.mode !== 'link' && !!state.sourceImage;
     let ecc = els.eccSelect.value;
     if (withOverlay && ecc !== 'H') {
       ecc = 'H';
@@ -428,7 +442,7 @@ document.addEventListener('paste', (e) => {
         type: rawFile.type || 'image/png'
       });
 
-      if (state.mode === 'url') {
+      if (state.mode === 'url' || state.mode === 'link') {
         switchMode('host');
       }
       handleFile(normalizedFile);
@@ -447,6 +461,12 @@ els.shareScopeSelect.addEventListener('change', () => {
 });
 
 els.generateBtn.addEventListener('click', generateQR);
+els.imageUrlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') generateQR();
+});
+els.linkInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') generateQR();
+});
 els.downloadPngBtn.addEventListener('click', downloadPng);
 els.downloadSvgBtn.addEventListener('click', downloadSvg);
 

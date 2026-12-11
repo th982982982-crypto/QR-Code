@@ -7,7 +7,18 @@ const state = {
   uploadedViewPath: null,
   publicUrls: {},
   compressedDataUrl: '',
-  lastPayload: ''
+  lastPayload: '',
+  hasQr: false,
+  compose: {
+    bgImage: null,
+    bgName: '',
+    qrX: 0,
+    qrY: 0,
+    totalSize: 0,
+    isDragging: false,
+    dragOffsetX: 0,
+    dragOffsetY: 0
+  }
 };
 
 const els = {
@@ -58,7 +69,28 @@ const els = {
   encodedTextPreview: document.getElementById('encodedTextPreview'),
   copyPayloadBtn: document.getElementById('copyPayloadBtn'),
   downloadPngBtn: document.getElementById('downloadPngBtn'),
-  downloadSvgBtn: document.getElementById('downloadSvgBtn')
+  downloadSvgBtn: document.getElementById('downloadSvgBtn'),
+
+  composeDropZone: document.getElementById('composeDropZone'),
+  composeFileInput: document.getElementById('composeFileInput'),
+  composeDropPrompt: document.getElementById('composeDropPrompt'),
+  composeFileMeta: document.getElementById('composeFileMeta'),
+  composeFileName: document.getElementById('composeFileName'),
+  composeChangeFileBtn: document.getElementById('composeChangeFileBtn'),
+  useSourceImageBtn: document.getElementById('useSourceImageBtn'),
+  composeQrNotice: document.getElementById('composeQrNotice'),
+  composeSizeRange: document.getElementById('composeSizeRange'),
+  composeSizeVal: document.getElementById('composeSizeVal'),
+  composeOpacityRange: document.getElementById('composeOpacityRange'),
+  composeOpacityVal: document.getElementById('composeOpacityVal'),
+  composeRadiusRange: document.getElementById('composeRadiusRange'),
+  composeRadiusVal: document.getElementById('composeRadiusVal'),
+  composeFrameCheck: document.getElementById('composeFrameCheck'),
+  posButtons: document.querySelectorAll('.btn-pos'),
+  downloadComposedPngBtn: document.getElementById('downloadComposedPngBtn'),
+  downloadComposedJpgBtn: document.getElementById('downloadComposedJpgBtn'),
+  composePlaceholder: document.getElementById('composePlaceholder'),
+  composeCanvas: document.getElementById('composeCanvas')
 };
 
 function showError(msg) {
@@ -139,6 +171,7 @@ function handleFile(file) {
       els.fileNameLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
       els.dropPrompt.classList.add('hidden');
       els.previewBox.classList.remove('hidden');
+      els.useSourceImageBtn.classList.remove('hidden');
 
       if (state.mode === 'embed') {
         updateCompressedPreview();
@@ -333,10 +366,12 @@ async function generateQR() {
 
     await renderQrToCanvas(data.dataUrl, withOverlay);
     state.lastPayload = payload;
+    state.hasQr = true;
     els.encodedTextPreview.value = payload;
     els.qrPlaceholder.classList.add('hidden');
     els.qrCanvas.classList.remove('hidden');
     els.resultActions.classList.remove('hidden');
+    renderComposedCanvas();
   } catch (err) {
     showError(err.message);
   } finally {
@@ -486,3 +521,253 @@ els.copyPayloadBtn.addEventListener('click', async () => {
 });
 
 initServerInfo();
+
+// --- Ghép mã QR vừa tạo lên ảnh ---
+function getComposeMetrics(bgImg) {
+  const w = bgImg.naturalWidth || bgImg.width;
+  const h = bgImg.naturalHeight || bgImg.height;
+  const baseDim = Math.min(w, h);
+  const sizePct = Number(els.composeSizeRange.value) / 100;
+  const qrSize = Math.max(24, Math.round(baseDim * sizePct));
+  const framePad = els.composeFrameCheck.checked ? Math.max(4, Math.round(qrSize * 0.06)) : 0;
+  const totalSize = Math.min(baseDim, qrSize + framePad * 2);
+  return { w, h, qrSize: totalSize - framePad * 2, framePad, totalSize };
+}
+
+function setComposePresetPosition(pos) {
+  const bgImg = state.compose.bgImage;
+  if (!bgImg) return;
+
+  const { w, h, totalSize } = getComposeMetrics(bgImg);
+  const margin = Math.round(Math.min(w, h) * 0.04);
+  const maxX = Math.max(0, w - totalSize);
+  const maxY = Math.max(0, h - totalSize);
+
+  const positions = {
+    tl: { x: Math.min(margin, maxX), y: Math.min(margin, maxY) },
+    tr: { x: Math.max(0, maxX - margin), y: Math.min(margin, maxY) },
+    c: { x: Math.round(maxX / 2), y: Math.round(maxY / 2) },
+    bl: { x: Math.min(margin, maxX), y: Math.max(0, maxY - margin) },
+    br: { x: Math.max(0, maxX - margin), y: Math.max(0, maxY - margin) }
+  };
+
+  const target = positions[pos] || positions.br;
+  state.compose.qrX = target.x;
+  state.compose.qrY = target.y;
+
+  els.posButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.pos === pos);
+  });
+
+  renderComposedCanvas();
+}
+
+function renderComposedCanvas() {
+  const bgImg = state.compose.bgImage;
+  const canDownload = Boolean(bgImg && state.hasQr);
+
+  els.composeQrNotice.classList.toggle('hidden', state.hasQr);
+  els.downloadComposedPngBtn.disabled = !canDownload;
+  els.downloadComposedJpgBtn.disabled = !canDownload;
+
+  els.composeSizeVal.textContent = `${els.composeSizeRange.value}%`;
+  els.composeOpacityVal.textContent = `${els.composeOpacityRange.value}%`;
+  els.composeRadiusVal.textContent = `${els.composeRadiusRange.value}px`;
+
+  if (!bgImg) {
+    els.composeCanvas.classList.add('hidden');
+    els.composePlaceholder.classList.remove('hidden');
+    return;
+  }
+
+  const { w, h, qrSize, framePad, totalSize } = getComposeMetrics(bgImg);
+  state.compose.totalSize = totalSize;
+
+  const canvas = els.composeCanvas;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(bgImg, 0, 0, w, h);
+
+  if (state.hasQr) {
+    const maxX = Math.max(0, w - totalSize);
+    const maxY = Math.max(0, h - totalSize);
+    state.compose.qrX = Math.min(Math.max(0, state.compose.qrX), maxX);
+    state.compose.qrY = Math.min(Math.max(0, state.compose.qrY), maxY);
+
+    const x = state.compose.qrX;
+    const y = state.compose.qrY;
+    const rawRadius = Number(els.composeRadiusRange.value);
+    const scaledRadius = Math.min(qrSize / 2, Math.round((rawRadius / 200) * qrSize));
+
+    ctx.save();
+    ctx.globalAlpha = Number(els.composeOpacityRange.value) / 100;
+
+    if (els.composeFrameCheck.checked && framePad > 0) {
+      ctx.fillStyle = els.lightColor.value || '#ffffff';
+      const outerRadius = Math.min(totalSize / 2, scaledRadius + framePad);
+      drawRoundedRect(ctx, x, y, totalSize, totalSize, outerRadius);
+      ctx.fill();
+    }
+
+    ctx.save();
+    drawRoundedRect(ctx, x + framePad, y + framePad, qrSize, qrSize, scaledRadius);
+    ctx.clip();
+    ctx.drawImage(els.qrCanvas, x + framePad, y + framePad, qrSize, qrSize);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  els.composePlaceholder.classList.add('hidden');
+  els.composeCanvas.classList.remove('hidden');
+}
+
+function setComposeBackground(img, label) {
+  state.compose.bgImage = img;
+  state.compose.bgName = label;
+  els.composeFileName.textContent = label;
+  els.composeDropPrompt.classList.add('hidden');
+  els.composeFileMeta.classList.remove('hidden');
+  setComposePresetPosition('br');
+}
+
+function handleComposeFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showError('Vui lòng chọn file ảnh nền hợp lệ (PNG, JPG, WEBP, GIF).');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const label = `${file.name} (${img.naturalWidth}×${img.naturalHeight}px)`;
+      setComposeBackground(img, label);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getCanvasPointerPos(e) {
+  const rect = els.composeCanvas.getBoundingClientRect();
+  const scaleX = els.composeCanvas.width / rect.width;
+  const scaleY = els.composeCanvas.height / rect.height;
+  return {
+    px: (e.clientX - rect.left) * scaleX,
+    py: (e.clientY - rect.top) * scaleY
+  };
+}
+
+function downloadComposedImage(format) {
+  if (!state.compose.bgImage || !state.hasQr) return;
+
+  const link = document.createElement('a');
+  const ext = format === 'jpeg' ? 'jpg' : 'png';
+  link.download = `qr-poster-${Date.now()}.${ext}`;
+
+  if (format === 'jpeg') {
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = els.composeCanvas.width;
+    exportCanvas.height = els.composeCanvas.height;
+    const ctx = exportCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    ctx.drawImage(els.composeCanvas, 0, 0);
+    link.href = exportCanvas.toDataURL('image/jpeg', 0.92);
+  } else {
+    link.href = els.composeCanvas.toDataURL('image/png');
+  }
+
+  link.click();
+}
+
+els.composeDropZone.addEventListener('click', (e) => {
+  if (e.target !== els.composeChangeFileBtn) {
+    els.composeFileInput.click();
+  }
+});
+
+els.composeChangeFileBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  els.composeFileInput.click();
+});
+
+els.composeFileInput.addEventListener('change', (e) => {
+  if (e.target.files[0]) handleComposeFile(e.target.files[0]);
+});
+
+els.composeDropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  els.composeDropZone.classList.add('dragover');
+});
+
+els.composeDropZone.addEventListener('dragleave', () => {
+  els.composeDropZone.classList.remove('dragover');
+});
+
+els.composeDropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  els.composeDropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleComposeFile(e.dataTransfer.files[0]);
+});
+
+els.useSourceImageBtn.addEventListener('click', () => {
+  if (!state.sourceImage) return;
+  const name = state.file ? state.file.name : 'anh-da-tai.png';
+  const label = `${name} (${state.sourceImage.naturalWidth}×${state.sourceImage.naturalHeight}px)`;
+  setComposeBackground(state.sourceImage, label);
+});
+
+els.composeSizeRange.addEventListener('input', renderComposedCanvas);
+els.composeOpacityRange.addEventListener('input', renderComposedCanvas);
+els.composeRadiusRange.addEventListener('input', renderComposedCanvas);
+els.composeFrameCheck.addEventListener('change', renderComposedCanvas);
+
+els.posButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setComposePresetPosition(btn.dataset.pos));
+});
+
+els.composeCanvas.addEventListener('pointerdown', (e) => {
+  if (!state.compose.bgImage || !state.hasQr) return;
+  const { px, py } = getCanvasPointerPos(e);
+  const { qrX, qrY, totalSize } = state.compose;
+  const inside = px >= qrX && px <= qrX + totalSize && py >= qrY && py <= qrY + totalSize;
+
+  state.compose.isDragging = true;
+  if (inside) {
+    state.compose.dragOffsetX = px - qrX;
+    state.compose.dragOffsetY = py - qrY;
+  } else {
+    state.compose.dragOffsetX = totalSize / 2;
+    state.compose.dragOffsetY = totalSize / 2;
+    state.compose.qrX = px - state.compose.dragOffsetX;
+    state.compose.qrY = py - state.compose.dragOffsetY;
+    renderComposedCanvas();
+  }
+
+  els.posButtons.forEach((btn) => btn.classList.remove('active'));
+  els.composeCanvas.classList.add('dragging');
+  els.composeCanvas.setPointerCapture(e.pointerId);
+});
+
+els.composeCanvas.addEventListener('pointermove', (e) => {
+  if (!state.compose.isDragging) return;
+  const { px, py } = getCanvasPointerPos(e);
+  state.compose.qrX = px - state.compose.dragOffsetX;
+  state.compose.qrY = py - state.compose.dragOffsetY;
+  renderComposedCanvas();
+});
+
+function stopComposeDrag() {
+  if (!state.compose.isDragging) return;
+  state.compose.isDragging = false;
+  els.composeCanvas.classList.remove('dragging');
+}
+
+els.composeCanvas.addEventListener('pointerup', stopComposeDrag);
+els.composeCanvas.addEventListener('pointercancel', stopComposeDrag);
+
+els.downloadComposedPngBtn.addEventListener('click', () => downloadComposedImage('png'));
+els.downloadComposedJpgBtn.addEventListener('click', () => downloadComposedImage('jpeg'));

@@ -168,6 +168,91 @@
         </div>
       </section>
     </main>
+
+    <!-- Phần ghép mã QR vừa tạo lên ảnh -->
+    <section class="panel compose-panel">
+      <div class="compose-header">
+        <div>
+          <h2 class="section-title">Ghép mã QR vừa tạo lên ảnh</h2>
+          <p class="compose-subtitle">Tải lên ảnh nền (poster, thiệp, menu, ảnh sản phẩm...), kéo trực tiếp mã QR trên khung xem trước để đặt vị trí và tải về với chất lượng gốc.</p>
+        </div>
+      </div>
+
+      <div class="compose-grid">
+        <!-- Cột trái: Tải ảnh nền & Tùy chỉnh -->
+        <div class="compose-controls">
+          <div id="composeDropZone" class="drop-zone compose-drop-zone" tabindex="0">
+            <input type="file" id="composeFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            <div id="composeDropPrompt" class="drop-prompt">
+              <div class="upload-icon">🎨</div>
+              <p><strong>Kéo thả ảnh nền</strong> hoặc <span class="link-text">chọn ảnh từ máy</span></p>
+              <small>Hỗ trợ PNG, JPG, WEBP, GIF</small>
+            </div>
+            <div id="composeFileMeta" class="compose-file-meta hidden">
+              <span id="composeFileName"></span>
+              <button type="button" id="composeChangeFileBtn" class="btn-ghost">Đổi ảnh nền</button>
+            </div>
+          </div>
+
+          <button type="button" id="useSourceImageBtn" class="btn-secondary btn-full hidden">
+            Dùng ảnh đã tải ở mục trên làm ảnh nền
+          </button>
+
+          <div id="composeQrNotice" class="info-banner">
+            Hãy tạo mã QR ở phía trên trước, sau đó mã QR sẽ tự động xuất hiện để bạn gắn lên ảnh.
+          </div>
+
+          <div class="sliders">
+            <label class="field">
+              <span>Kích thước QR: <strong id="composeSizeVal">25%</strong></span>
+              <input type="range" id="composeSizeRange" min="8" max="70" step="1" value="25" />
+            </label>
+            <label class="field">
+              <span>Độ rõ (Opacity): <strong id="composeOpacityVal">100%</strong></span>
+              <input type="range" id="composeOpacityRange" min="30" max="100" step="5" value="100" />
+            </label>
+          </div>
+
+          <div class="sliders">
+            <label class="field">
+              <span>Bo góc QR: <strong id="composeRadiusVal">8px</strong></span>
+              <input type="range" id="composeRadiusRange" min="0" max="32" step="2" value="8" />
+            </label>
+            <label class="checkbox-field compose-check">
+              <input type="checkbox" id="composeFrameCheck" checked />
+              <span>Thêm viền nền quanh QR</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <span>Vị trí nhanh (hoặc kéo trực tiếp QR trên ảnh):</span>
+            <div class="pos-buttons">
+              <button type="button" class="btn-pos" data-pos="tl">Trên trái</button>
+              <button type="button" class="btn-pos" data-pos="tr">Trên phải</button>
+              <button type="button" class="btn-pos" data-pos="c">Giữa</button>
+              <button type="button" class="btn-pos" data-pos="bl">Dưới trái</button>
+              <button type="button" class="btn-pos" data-pos="br">Dưới phải</button>
+            </div>
+          </div>
+
+          <div class="download-row">
+            <button type="button" id="downloadComposedPngBtn" class="btn-primary" disabled>Tải ảnh PNG</button>
+            <button type="button" id="downloadComposedJpgBtn" class="btn-secondary" disabled>Tải ảnh JPG</button>
+          </div>
+        </div>
+
+        <!-- Cột phải: Khung xem trước & kéo thả QR -->
+        <div class="compose-stage-wrap">
+          <div id="composeStage" class="compose-stage">
+            <div id="composePlaceholder" class="qr-placeholder">
+              <span>Ảnh nền & mã QR ghép sẽ hiển thị tại đây</span>
+            </div>
+            <canvas id="composeCanvas" class="hidden"></canvas>
+          </div>
+          <small id="composeHint" class="hint">Mẹo: Nhấn giữ và kéo mã QR trực tiếp trên ảnh để di chuyển đến vị trí mong muốn.</small>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="app.js"></script>

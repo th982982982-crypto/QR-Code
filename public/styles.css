@@ -422,3 +422,137 @@ input[type="color"] {
 .hidden {
   display: none !important;
 }
+
+/* Compose QR onto image section */
+.compose-panel {
+  margin-top: 20px;
+}
+
+.compose-header {
+  margin-bottom: 16px;
+}
+
+.compose-header .section-title {
+  margin-bottom: 4px;
+}
+
+.compose-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.compose-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .compose-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.compose-drop-zone {
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.compose-file-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.btn-full {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.compose-check {
+  margin-top: 18px;
+}
+
+.pos-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .pos-buttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.btn-pos {
+  background: var(--secondary);
+  color: var(--muted);
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-pos:hover {
+  color: var(--text);
+  border-color: var(--primary);
+}
+
+.btn-pos.active {
+  background: rgba(99, 102, 241, 0.22);
+  color: #c7d2fe;
+  border-color: var(--primary);
+}
+
+.compose-controls .download-row {
+  margin-top: 12px;
+}
+
+.compose-controls .btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.compose-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compose-stage {
+  width: 100%;
+  min-height: 320px;
+  max-height: 520px;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: hidden;
+}
+
+#composeCanvas {
+  max-width: 100%;
+  max-height: 492px;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+#composeCanvas.dragging {
+  cursor: grabbing;
+}
